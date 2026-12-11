@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./... -v
+
+      - name: CLI smoke (mock batch on a real repo)
+        shell: bash
+        run: |
+          go build -o mh .
+          git init demo && cd demo
+          git config user.email t@t && git config user.name t
+          mkdir app core
+          echo "package app" > app/main.go
+          echo "package core" > core/util.go
+          git add . && git commit -qm init
+          cat > tasks.yaml <<'YAML'
+          tasks:
+            - id: t1
+              agent: mock
+              prompt: Task one modifies the app module.
+            - id: t2
+              agent: mock
+              prompt: Task two modifies the core module.
+            - id: t3
+              agent: mock
+              prompt: Task three documents core.
+              deps: [t2]
+          YAML
+          ../mh run tasks.yaml
+          ../mh report tasks.yaml | grep -q "Safe to merge"
+          ../mh merge tasks.yaml --yes
+          git log --oneline | grep -q "Merge branch"
+
+  bench:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Benchmark must show parallel speedup > 1.5x
+        run: |
+          go build -o mh .
+          OUT=$(./mh bench --tasks 8)
+          echo "$OUT"
+          SPEEDUP=$(echo "$OUT" | grep -oP 'speedup:\s+\K[0-9.]+')
+          echo "speedup=$SPEEDUP"
+          awk -v s="$SPEEDUP" 'BEGIN { if (s < 1.5) { print "speedup too low"; exit 1 } }'

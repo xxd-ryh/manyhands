@@ -1,0 +1,29 @@
+# manyhands batch: two repos, three tasks, one YAML.
+# Tasks without deps start in parallel; "t3" waits for "t1".
+max_parallel: 6
+default_timeout_sec: 900
+skip_done: true            # re-running skips tasks already completed
+
+tasks:
+  - id: migrate-auth
+    agent: claude          # works with: claude | codex | aider | mock
+    repo: ./services/auth
+    prompt: >
+      Migrate password hashing from bcrypt to argon2id. Update all call
+      sites, keep the CLI interface unchanged, and make the existing test
+      suite pass. Do not touch files outside ./services/auth.
+
+  - id: upgrade-deps
+    agent: codex
+    repo: ./services/billing
+    prompt: >
+      Upgrade all patch-level dependency versions and fix any build errors.
+      Report any API deprecations you encounter in the commit message.
+
+  - id: changelog
+    agent: mock
+    repo: ./services/billing
+    deps: [upgrade-deps]   # waits until upgrade-deps is done
+    prompt: >
+      Write a CHANGELOG entry summarizing the dependency upgrade, following
+      the Keep a Changelog format.

@@ -1,0 +1,6 @@
+*.exe
+manyhands
+mh
+.manyhands/
+.manyhands-state.json
+mock-changes/
