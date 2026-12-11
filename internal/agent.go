@@ -54,10 +54,13 @@ func (MockAgent) Run(ctx context.Context, task Task, workdir string) RunResult {
 	}
 	fmt.Fprintf(f, "task %s: %s\n", task.ID, firstLine(task.Prompt))
 	f.Close()
-	// commit inside the worktree so diffs and conflict detection see the change
+	// commit inside the worktree so diffs and conflict detection see the
+	// change; inline identity so it works on CI runners with no git config
 	if _, err := gitOut(workdir, "rev-parse", "--is-inside-work-tree"); err == nil {
 		if err := runGit(workdir, "add", "-A"); err == nil {
-			_ = runGit(workdir, "commit", "-m", "manyhands(mock): "+task.ID)
+			_ = runGit(workdir, "-c", "user.name=manyhands-mock",
+				"-c", "user.email=manyhands@localhost",
+				"commit", "-m", "manyhands(mock): "+task.ID)
 		}
 	}
 	select {

@@ -89,7 +89,12 @@ type MergeResult struct {
 // On conflict it aborts the merge immediately - never leave a dirty tree.
 func ApplyMerge(taskID, repo, branch string) MergeResult {
 	res := MergeResult{TaskID: taskID, Branch: branch}
-	if err := runGit(repo, "merge", "--no-ff", "--no-edit", branch); err != nil {
+	// inline identity: merge commits need an author even on CI runners
+	// that have no global git config
+	err := runGit(repo,
+		"-c", "user.name=manyhands", "-c", "user.email=manyhands@localhost",
+		"merge", "--no-ff", "--no-edit", branch)
+	if err != nil {
 		_ = runGit(repo, "merge", "--abort")
 		res.Conflict = "merge failed; conflicts (if any) left unapplied, tree aborted back to clean"
 		return res

@@ -25,6 +25,11 @@ func initRepo(t *testing.T) string {
 		}
 	}
 	git("init", "-b", "main")
+	// local identity: worktrees share the repo config, so commits made by
+	// tests and by the mock agent inside worktrees also inherit it (CI
+	// runners have no global git identity).
+	git("config", "user.email", "t@t")
+	git("config", "user.name", "t")
 	os.WriteFile(filepath.Join(dir, "app.go"), []byte("package main\n\nfunc main() {}\n"), 0o644)
 	git("add", ".")
 	git("commit", "-m", "init")
