@@ -52,9 +52,11 @@ jobs:
               deps: [t2]
           YAML
           ../mh run tasks.yaml
-          ../mh report tasks.yaml | grep -q "Safe to merge"
+          # no grep -q: it exits after the first match and SIGPIPEs the
+          # producer (exit 141); let the pipe drain fully instead
+          ../mh report tasks.yaml | grep "Safe to merge"
           ../mh merge tasks.yaml --yes
-          git log --oneline | grep -q "Merge branch"
+          git log --oneline | grep "Merge branch"
 
   bench:
     runs-on: ubuntu-22.04
