@@ -8,6 +8,9 @@ on:
 jobs:
   test:
     strategy:
+      # macOS runners can be capacity-cancelled without ever starting;
+      # don't let that taint the lanes that actually ran
+      fail-fast: false
       matrix:
         os: [ubuntu-22.04, windows-latest, macos-14]
     runs-on: ${{ matrix.os }}
